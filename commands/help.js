@@ -3,23 +3,23 @@ const { SlashCommandBuilder } = require('discord.js');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('help')
-    .setDescription('Muestra la lista de comandos disponibles'),
+    .setDescription('Zeigt die Liste der verfügbaren Befehle an'),
   async execute(interaction) {
     const musicCommands = [
-      '`/play [cancion]` - Reproduce una canción o playlist',
-      '`/stop` - Detiene la música y el bot sale del canal de voz',
-      '`/skip` - Salta a la siguiente canción',
-      '`/pause` - Pausa la canción actual',
-      '`/resume` - Reanuda la canción pausada',
-      '`/queue` - Muestra la lista de canciones en cola',
-      '`/volume [1-100]` - Cambia el volumen del bot',
-      '`/leave` - Hace que el bot salga del canal de voz',
-      '`/help` - Muestra esta lista'
+      '`/play [cancion]` - Spielt einen Song oder eine Playlist ab',
+      '`/stop` - Stoppt die Musik und der Bot verlässt den Sprachkanal',
+      '`/skip` - Springt zum nächsten Song',
+      '`/pause` - Pausiert den aktuellen Song',
+      '`/resume` - Setzt die pausierte Wiedergabe fort',
+      '`/queue` - Zeigt die Songs in der Warteschlange an',
+      '`/volume [1-100]` - Ändert die Lautstärke des Bots',
+      '`/leave` - Lässt den Bot den Sprachkanal verlassen',
+      '`/help` - Zeigt diese Liste an'
     ].join('\n');
 
-    await interaction.reply({ 
-      content: `🎵 **Comandos disponibles:**\n${musicCommands}`, 
-      flags: 64 
+    await interaction.reply({
+      content: `🎵 **Verfügbare Befehle:**\n${musicCommands}`,
+      flags: 64
     });
   }
 };

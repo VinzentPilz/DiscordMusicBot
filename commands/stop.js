@@ -4,11 +4,10 @@ const { assertControl } = require('../utils/helpers');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('stop')
-    .setDescription('Detiene la música y hace que el bot salga del canal de voz'),
+    .setDescription('Stoppt die Musik und lässt den Bot den Sprachkanal verlassen'),
   async execute(interaction, client) {
     const queue = client.distube.getQueue(interaction);
-    if (!queue) return interaction.reply({ content: '❌ No hay música reproduciéndose.', ephemeral: true });
-
+    if (!queue) return interaction.reply({ content: '❌ Es wird gerade keine Musik abgespielt.', ephemeral: true });
     const controlError = assertControl(interaction, queue.voiceChannel?.id);
     if (controlError) return interaction.reply({ content: controlError, ephemeral: true });
 
@@ -16,10 +15,10 @@ module.exports = {
       await queue.stop();
       const connection = client.distube.voices.get(interaction.guild.id);
       if (connection) connection.leave();
-      await interaction.reply('🛑 Música detenida y bot desconectado del canal de voz.');
+      await interaction.reply('🛑 Musik gestoppt und Bot vom Sprachkanal getrennt.');
     } catch (error) {
-      console.error('Error al detener la música:', error);
-      await interaction.reply('❌ Hubo un error al detener la música.').catch(() => {});
+      console.error('Fehler beim Stoppen der Musik:', error);
+      await interaction.reply('❌ Beim Stoppen der Musik ist ein Fehler aufgetreten.').catch(() => {});
     }
   },
 };

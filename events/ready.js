@@ -12,9 +12,9 @@ module.exports = {
     ║                                                         ║
     ╠═════════════════════════════════════════════════════════╣
     ║                                                         ║
-    ║  Bot conectado como: ${client.user.tag.padEnd(25, ' ')} ║
-    ║  Servidores: ${String(guilds).padEnd(35, ' ')}          ║
-    ║  Usuarios: ${String(users).padEnd(36, ' ')}             ║
+    ║  Bot verbunden als: ${client.user.tag.padEnd(25, ' ')}  ║
+    ║  Server: ${String(guilds).padEnd(35, ' ')}              ║
+    ║  Benutzer: ${String(users).padEnd(36, ' ')}             ║
     ║                                                         ║
     ║  https://github.com/santino-rosso/BotMusicaDiscord      ║
     ║                                                         ║

@@ -4,20 +4,20 @@ const { assertControl } = require('../utils/helpers');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('leave')
-    .setDescription('Hace que el bot salga del canal de voz'),
+    .setDescription('Lässt den Bot den Sprachkanal verlassen'),
   async execute(interaction, client) {
     const connection = client.distube.voices.get(interaction.guild.id);
-    if (!connection) return interaction.reply({ content: '❌ El bot no está en un canal de voz.', ephemeral: true });
+    if (!connection) return interaction.reply({ content: '❌ Der Bot befindet sich in keinem Sprachkanal.', ephemeral: true });
 
     const controlError = assertControl(interaction, connection.channel?.id);
     if (controlError) return interaction.reply({ content: controlError, ephemeral: true });
 
     try {
       connection.leave();
-      await interaction.reply('👋 El bot ha salido del canal de voz.');
+      await interaction.reply('👋 Der Bot hat den Sprachkanal verlassen.');
     } catch (error) {
-      console.error('Error al salir del canal:', error);
-      await interaction.reply('❌ No se pudo salir del canal de voz.').catch(() => {});
+      console.error('Fehler beim Verlassen des Kanals:', error);
+      await interaction.reply('❌ Der Sprachkanal konnte nicht verlassen werden.').catch(() => {});
     }
   },
 };

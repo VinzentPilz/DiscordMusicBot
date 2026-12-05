@@ -4,11 +4,11 @@ const { assertControl } = require('../utils/helpers');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('pause')
-    .setDescription('Pausa la canción actual'),
+    .setDescription('Pausiert den aktuellen Song'),
   async execute(interaction, client) {
     const queue = client.distube.getQueue(interaction);
     if (!queue || !queue.playing) {
-      return interaction.reply({ content: '❌ No hay música reproduciéndose.', ephemeral: true });
+      return interaction.reply({ content: '❌ Es wird gerade keine Musik abgespielt.', ephemeral: true });
     }
 
     const controlError = assertControl(interaction, queue.voiceChannel?.id);
@@ -17,9 +17,9 @@ module.exports = {
     try {
       await queue.pause();
     } catch (error) {
-      console.error('Error al pausar:', error);
-      return interaction.reply('❌ No se pudo pausar la música.');
+      console.error('Fehler beim Pausieren:', error);
+      return interaction.reply('❌ Die Musik konnte nicht pausiert werden.');
     }
-    await interaction.reply('⏸️ Música pausada.');
+    await interaction.reply('⏸️ Musik pausiert.');
   },
 };

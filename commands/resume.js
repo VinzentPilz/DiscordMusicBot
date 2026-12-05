@@ -4,11 +4,11 @@ const { assertControl } = require('../utils/helpers');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('resume')
-    .setDescription('Reanuda la música pausada'),
+    .setDescription('Setzt die pausierte Wiedergabe fort'),
   async execute(interaction, client) {
     const queue = client.distube.getQueue(interaction);
     if (!queue || queue.playing) {
-      return interaction.reply({ content: '❌ No hay música pausada.', ephemeral: true });
+      return interaction.reply({ content: '❌ Es ist keine Musik pausiert.', ephemeral: true });
     }
 
     const controlError = assertControl(interaction, queue.voiceChannel?.id);
@@ -17,9 +17,9 @@ module.exports = {
     try {
       await queue.resume();
     } catch (error) {
-      console.error('Error al reanudar:', error);
-      return interaction.reply('❌ No se pudo reanudar la música.');
+      console.error('Fehler beim Fortsetzen:', error);
+      return interaction.reply('❌ Die Musikwiedergabe konnte nicht fortgesetzt werden.');
     }
-    await interaction.reply('▶️ Música reanudada.');
+    await interaction.reply('▶️ Musikwiedergabe fortgesetzt.');
   },
 };

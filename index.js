@@ -1,13 +1,13 @@
 require('dotenv').config();
 
 if (!process.env.TOKEN) {
-  console.error('❌ Falta la variable de entorno TOKEN. Configurá el archivo .env (ver .env.example).');
+  console.error('❌ Die Umgebungsvariable TOKEN fehlt. Konfiguriere die .env-Datei (siehe .env.example).');
   process.exit(1);
 }
-
-// Fail-fast: sin un binario de yt-dlp válido, las búsquedas por texto siguen
-// funcionando (van por SoundCloud) pero los ENLACES fallan con errores
-// confusos a mitad de sesión. Detectarlo al arranque con mensaje accionable.
+// Fail-fast: Ohne eine gültige yt-dlp-Binärdatei funktionieren Textsuchen weiterhin
+// (sie laufen über SoundCloud), aber LINKS schlagen mit verwirrenden Fehlern
+// mitten in der Sitzung fehl. Dies bereits beim Start mit einer konkreten
+// Handlungsempfehlung erkennen.
 const { statSync } = require('fs');
 const { evaluateYtDlpBinary, ytDlpBinaryPath } = require('./utils/helpers');
 const ytdlpPath = ytDlpBinaryPath();
@@ -15,7 +15,7 @@ let ytdlpStat = null;
 try {
   ytdlpStat = statSync(ytdlpPath);
 } catch {
-  // ENOENT: el veredicto lo reporta como faltante
+  // ENOENT: Das Ergebnis meldet die Datei als fehlend
 }
 const ytdlpVerdict = evaluateYtDlpBinary({ exists: ytdlpStat !== null, size: ytdlpStat?.size });
 if (!ytdlpVerdict.ok) {
@@ -42,29 +42,29 @@ const client = new Client({
 
 client.commands = new Collection();
 
-// Manejo global de errores para evitar crashes silenciosos
+// Globale Fehlerbehandlung, um lautlose Abstürze zu vermeiden
 process.on('unhandledRejection', (reason) => {
   console.error('Unhandled rejection:', reason);
 });
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught exception:', err);
-  process.exit(1); // PM2/Docker reinician el proceso
+  process.exit(1); // PM2/Docker startet den Prozess neu
 });
 
 client.on('error', (err) => {
-  console.error('Error del cliente Discord:', err);
+  console.error('Discord-Client-Fehler:', err);
 });
 
-// Cargar comandos
+// Befehle laden
 const commandsPath = path.join(__dirname, 'commands');
 for (const file of fs.readdirSync(commandsPath)) {
-  if (!file.endsWith('.js')) continue; // ignorar archivos no-comando (evita crash loop)
+  if (!file.endsWith('.js')) continue; // Nicht-Befehlsdateien ignorieren (verhindert Absturzschleifen)
   const command = require(path.join(commandsPath, file));
   client.commands.set(command.data.name, command);
 }
 
-// Cargar eventos de Discord
+// Discord-Ereignisse laden
 const eventsPath = path.join(__dirname, 'events');
 for (const file of fs.readdirSync(eventsPath)) {
   const event = require(path.join(eventsPath, file));
@@ -75,26 +75,26 @@ for (const file of fs.readdirSync(eventsPath)) {
   }
 }
 
-// Instanciar DisTube con la configuración avanzada
+// DisTube mit der erweiterten Konfiguration initialisieren
 require('./config/distube')(client);
 
-// Estado del bot y actualización de comandos
+// Bot-Status und Aktualisierung der Befehle
 client.on('clientReady', async () => {
-  // Establecer estado del bot
+  // Bot-Status festlegen
   client.user.setPresence({
-    activities: [{ 
-      name: '/help | Música para Discord', 
-      type: ActivityType.Listening 
+    activities: [{
+      name: '/help | Musik für Discord',
+      type: ActivityType.Listening
     }],
     status: 'online'
   });
-  
-  // Verificar y actualizar comandos si es necesario
-  await checkAndUpdateCommands();
 
-  // Actualización periódica de comandos (cada 6 horas) con guard
-  // anti-solapamiento: si una actualización tarda más de 6h (API lenta o
-  // bloqueo), la siguiente ejecución se saltea en vez de pisarse.
+  // Befehle überprüfen und bei Bedarf aktualisieren
+  await checkAndUpdateCommands();
+  // Regelmäßige Aktualisierung der Befehle (alle 6 Stunden) mit einer
+  // Überlappungssperre: Wenn eine Aktualisierung länger als 6 Stunden dauert
+  // (langsame API oder Blockierung), wird die nächste Ausführung übersprungen,
+  // statt die laufende Aktualisierung zu überschreiben.
   let isUpdating = false;
   setInterval(async () => {
     if (isUpdating) return;
@@ -106,7 +106,7 @@ client.on('clientReady', async () => {
     }
   }, 6 * 60 * 60 * 1000);
 
-  // Heartbeat para el healthcheck del contenedor (escribe bot-state.json cada 30s)
+  // Heartbeat für den Container-Healthcheck (schreibt bot-state.json alle 30 Sekunden)
   const writeHeartbeat = () => {
     const state = {
       lastUpdate: Date.now(),
@@ -116,7 +116,7 @@ client.on('clientReady', async () => {
     try {
       fs.writeFileSync(path.join(__dirname, 'bot-state.json'), JSON.stringify(state));
     } catch (err) {
-      console.error('Error al escribir bot-state.json:', err);
+      console.error('Fehler beim Schreiben von bot-state.json:', err);
     }
   };
   writeHeartbeat();
@@ -124,6 +124,6 @@ client.on('clientReady', async () => {
 });
 
 client.login(process.env.TOKEN).catch((err) => {
-  console.error('❌ No se pudo conectar con Discord:', err.message);
+  console.error('❌ Verbindung zu Discord fehlgeschlagen:', err.message);
   process.exit(1);
 });
