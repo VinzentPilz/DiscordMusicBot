@@ -1,27 +1,29 @@
-// Archivo para actualizar los comandos automáticamente en caso de cambios
+// Datei zur automatischen Aktualisierung der Befehle bei Änderungen
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const { REST, Routes } = require('discord.js');
 
-// Función para verificar y actualizar comandos si es necesario
+// Funktion zum Überprüfen und Aktualisieren der Befehle bei Bedarf
 async function checkAndUpdateCommands() {
   try {
-    console.log('🔍 Verificando cambios en los comandos...');
+    console.log('🔍 Überprüfe Änderungen an den Befehlen...');
 
-    // CLIENT_ID es obligatorio: es el Application ID de LA APLICACIÓN DEL USUARIO.
-    // Sin él el bot aparece online (TOKEN válido) pero sus slash commands
-    // no existen en ningún lado. Falla explícito en vez de registrar en otra app.
+    // CLIENT_ID ist erforderlich: Dies ist die Application-ID DER ANWENDUNG DES BENUTZERS.
+    // Ohne diese ID ist der Bot zwar online (gültiger TOKEN), aber seine Slash-Befehle
+    // werden nirgendwo registriert. Es wird ein ausdrücklicher Fehler ausgegeben,
+    // anstatt die Befehle versehentlich in einer anderen Anwendung zu registrieren.
     const clientId = (process.env.CLIENT_ID || '').trim();
     if (!clientId) {
-      console.error("❌ Falta CLIENT_ID en el .env. Es tu Application ID (Developer Portal > General Information). Sin él los slash commands no se pueden registrar.");
+      console.error("❌ CLIENT_ID fehlt in der .env-Datei. Dies ist deine Application-ID (Developer Portal > General Information). Ohne diese ID können keine Slash-Befehle registriert werden.");
       return false;
     }
-    // GUILD_ID opcional: registro por servidor = propagación inmediata.
-    // Sin GUILD_ID se usan comandos globales (tardan hasta 1 hora en aparecer).
+
+    // GUILD_ID ist optional: Die Registrierung auf einem Server sorgt für eine sofortige Bereitstellung.
+    // Ohne GUILD_ID werden globale Befehle verwendet (die Bereitstellung kann bis zu 1 Stunde dauern).
     const guildId = (process.env.GUILD_ID || '').trim();
-    
-    // Cargar el archivo de estado anterior si existe
+
+    // Vorherigen Status laden, falls eine Statusdatei vorhanden ist
     let previousState = {};
     const stateFilePath = path.join(__dirname, 'commands-state.json');
     if (fs.existsSync(stateFilePath)) {
@@ -31,64 +33,66 @@ async function checkAndUpdateCommands() {
         previousState = {};
       }
     }
-    
-    // Cargar comandos actuales
+
+    // Aktuelle Befehle laden
     const commands = [];
     const commandFiles = fs.readdirSync(path.join(__dirname, 'commands'));
-    
+
     for (const file of commandFiles) {
       if (!file.endsWith('.js')) continue;
-      
+
       try {
-        // Eliminar caché para recargar el comando
+        // Cache löschen, damit der Befehl neu geladen wird
         delete require.cache[require.resolve(`./commands/${file}`)];
         const command = require(`./commands/${file}`);
         if (command.data) {
           commands.push(command.data.toJSON());
         } else {
-          console.warn(`⚠️ El comando ${file} no tiene la propiedad 'data'.`);
+          console.warn(`⚠️ Der Befehl ${file} besitzt keine Eigenschaft 'data'.`);
         }
       } catch (error) {
-        console.error(`❌ Error al cargar el comando ${file}:`, error);
+        console.error(`❌ Fehler beim Laden des Befehls ${file}:`, error);
       }
     }
-    
-    // Generar hash de los comandos actuales + destino del registro.
-    // Incluir clientId/guildId evita el "quedado trabado": si el usuario corrige
-    // el CLIENT_ID, el hash cambia y fuerza un re-deploy a la app correcta
-    // aunque la lista de comandos sea idéntica.
+
+    // Hash der aktuellen Befehle und des Registrierungsziels erstellen.
+    // Die Einbeziehung von clientId/guildId verhindert, dass die Aktualisierung
+    // hängen bleibt: Wird die CLIENT_ID korrigiert, ändert sich der Hash und
+    // eine erneute Registrierung in der richtigen Anwendung wird erzwungen,
+    // selbst wenn die Befehlsliste unverändert geblieben ist.
     const currentCommandsJSON = JSON.stringify({ commands, clientId, guildId });
     const currentCommandsHash = require('crypto')
       .createHash('md5')
       .update(currentCommandsJSON)
       .digest('hex');
-    
-    // Guardar el estado SOLO si no hay cambios (timestamp se actualiza igual)
-    // o DESPUÉS de un deploy exitoso (ver abajo). Si el deploy falla, el hash
-    // viejo queda en el archivo y el reintento ocurre en el próximo arranque.
-    const saveState = () => fs.writeFileSync(stateFilePath, JSON.stringify({ 
+
+    // Status NUR speichern, wenn keine Änderungen vorliegen (Zeitstempel wird trotzdem aktualisiert)
+    // oder NACH einer erfolgreichen Bereitstellung (siehe unten).
+    // Schlägt die Bereitstellung fehl, bleibt der alte Hash erhalten und
+    // beim nächsten Start wird ein erneuter Versuch unternommen.
+    const saveState = () => fs.writeFileSync(stateFilePath, JSON.stringify({
       hash: currentCommandsHash,
       clientId,
       guildId: guildId || undefined,
       timestamp: new Date().toISOString(),
       count: commands.length
     }));
-    
-    // Si no hay cambios de comandos NI de destino, salir.
-    // Un state viejo sin clientId se considera desactualizado y fuerza deploy.
+
+    // Wenn sich weder die Befehle NOCH das Registrierungsziel geändert haben, beenden.
+    // Ein alter Status ohne clientId gilt als veraltet und erzwingt eine erneute Registrierung.
     if (previousState.hash === currentCommandsHash && previousState.clientId === clientId && (previousState.guildId || '') === guildId) {
       saveState();
-      console.log('✅ No hay cambios en los comandos. No es necesario actualizar.');
+      console.log('✅ Keine Änderungen an den Befehlen festgestellt. Eine Aktualisierung ist nicht erforderlich.');
       return false;
     }
-    
-    // Actualizar los comandos en Discord
+
+    // Befehle bei Discord aktualisieren
     if ((previousState.clientId || '') !== '' && previousState.clientId !== clientId) {
-      console.log(`🔄 El CLIENT_ID cambió (${previousState.clientId} → ${clientId}). Re-registrando comandos en la aplicación correcta...`);
+      console.log(`🔄 Die CLIENT_ID hat sich geändert (${previousState.clientId} → ${clientId}). Die Befehle werden in der richtigen Anwendung erneut registriert...`);
     } else {
-      console.log(`🔄 Se detectaron cambios en los comandos. Actualizando ${commands.length} comandos...`);
+      console.log(`🔄 Änderungen an den Befehlen festgestellt. ${commands.length} Befehle werden aktualisiert...`);
     }
-    
+
     const rest = new REST({ version: '10' }).setToken(process.env.TOKEN);
 
     if (guildId) {
@@ -102,25 +106,25 @@ async function checkAndUpdateCommands() {
         { body: commands }
       );
     }
-    
-    // Guardar el nuevo estado SOLO después del deploy exitoso
+
+    // Den neuen Status NUR nach einer erfolgreichen Bereitstellung speichern
     saveState();
     if (guildId) {
-      console.log('✅ Comandos actualizados exitosamente (servidor: aparecen al instante).');
+      console.log('✅ Befehle erfolgreich aktualisiert (Server: sofort verfügbar).');
     } else {
-      console.log('✅ Comandos actualizados exitosamente. Los comandos globales tardan hasta 1 hora en aparecer en Discord.');
+      console.log('✅ Befehle erfolgreich aktualisiert. Globale Befehle können bis zu 1 Stunde benötigen, bis sie in Discord erscheinen.');
     }
     return true;
   } catch (error) {
-    console.error('❌ Error al actualizar los comandos:', error);
+    console.error('❌ Fehler beim Aktualisieren der Befehle:', error);
     return false;
   }
 }
 
-// Si se ejecuta directamente
+// Wenn die Datei direkt ausgeführt wird
 if (require.main === module) {
   checkAndUpdateCommands();
 } else {
-  // Exportar para uso en otros archivos
+  // Für die Verwendung in anderen Dateien exportieren
   module.exports = checkAndUpdateCommands;
 }
